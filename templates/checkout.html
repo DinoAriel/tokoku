@@ -1,0 +1,302 @@
+{% extends 'base.html' %}
+
+{% block title %}Checkout Pesanan - TokoKu{% endblock %}
+
+{% block content %}
+<div id="checkout-container" style="display: none;">
+    <h1 style="font-size: 28px; margin-bottom: 24px;">Checkout Pesanan</h1>
+
+    <div class="cart-checkout-layout">
+        
+        <!-- CHECKOUT FORM (LEFT COLUMN) -->
+        <div class="checkout-form card-premium fade-in">
+            <h2>Form Alamat Pengiriman</h2>
+            
+            <div class="checkout-section">
+                <h3>1. Detail Pengiriman</h3>
+                <div class="input-group">
+                    <i class="fa-solid fa-location-dot input-icon" style="top: 24px;"></i>
+                    <textarea id="checkout-address" class="input-field" placeholder="Alamat lengkap rumah Anda (Nama jalan, RT/RW, No. Rumah, Kecamatan)" style="height: 90px; padding: 12px 14px 12px 38px; resize: none;"></textarea>
+                </div>
+                
+                <div class="input-row">
+                    <div class="input-group">
+                        <i class="fa-solid fa-city input-icon"></i>
+                        <input type="text" id="checkout-city" class="input-field" placeholder="Kota / Kabupaten">
+                    </div>
+                    <div class="input-group">
+                        <i class="fa-solid fa-map-pin input-icon"></i>
+                        <input type="text" id="checkout-postal" class="input-field" placeholder="Kode Pos">
+                    </div>
+                </div>
+            </div>
+
+            <div class="checkout-section">
+                <h3>2. Metode Pengiriman</h3>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">
+                    <label class="btn-filter-category active" style="justify-content: flex-start; gap: 10px; cursor: pointer; padding: 14px;">
+                        <input type="radio" name="shipping-courier" value="reguler" checked onclick="updateCourier(20000, 'Reguler')">
+                        <div style="display: flex; flex-direction: column;">
+                            <span style="font-size: 14px; font-weight: 700;">Reguler (J&T/JNE)</span>
+                            <span style="font-size: 12px; color: var(--text-secondary);">Estimasi 2-4 hari kerja</span>
+                        </div>
+                    </label>
+                    <label class="btn-filter-category" style="justify-content: flex-start; gap: 10px; cursor: pointer; padding: 14px;">
+                        <input type="radio" name="shipping-courier" value="kilat" onclick="updateCourier(35000, 'Kilat')">
+                        <div style="display: flex; flex-direction: column;">
+                            <span style="font-size: 14px; font-weight: 700;">Kilat (Express)</span>
+                            <span style="font-size: 12px; color: var(--text-secondary);">Estimasi 1-2 hari kerja</span>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <div class="checkout-section" style="margin-bottom: 24px;">
+                <h3>3. Metode Pembayaran</h3>
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                    <label class="btn-filter-category active" style="justify-content: flex-start; gap: 10px; cursor: pointer; padding: 12px 14px;">
+                        <input type="radio" name="payment-method" value="transfer" checked>
+                        <span><i class="fa-solid fa-building-columns" style="margin-right: 6px; color: var(--primary);"></i> Transfer Bank Virtual Account (BCA/Mandiri/BNI)</span>
+                    </label>
+                    <label class="btn-filter-category" style="justify-content: flex-start; gap: 10px; cursor: pointer; padding: 12px 14px;">
+                        <input type="radio" name="payment-method" value="cod">
+                        <span><i class="fa-solid fa-hand-holding-dollar" style="margin-right: 6px; color: var(--secondary);"></i> COD (Bayar di Tempat saat Barang Tiba)</span>
+                    </label>
+                </div>
+            </div>
+
+            <div id="checkout-error" class="error-msg"></div>
+            <div id="checkout-success" class="success-msg"></div>
+
+            <button onclick="buatPesanan()" class="btn-primary" id="btn-submit-pesanan" style="width: 100%; justify-content: center; padding: 14px;">
+                <span id="btn-submit-text">Konfirmasi & Buat Pesanan</span> <i class="fa-solid fa-circle-check"></i>
+            </button>
+        </div>
+
+        <!-- ORDER ITEMS SUMMARY (RIGHT COLUMN) -->
+        <aside class="summary-card fade-in">
+            <h2>Daftar Belanjaan</h2>
+            
+            <div id="checkout-items-summary" style="display: flex; flex-direction: column; gap: 12px; max-height: 250px; overflow-y: auto; margin-bottom: 20px; padding-right: 4px;">
+                <!-- Populated by JS -->
+            </div>
+
+            <div style="border-top: 1px solid var(--border-color); padding-top: 16px; margin-top: 16px;">
+                <div class="summary-row">
+                    <span>Subtotal Produk</span>
+                    <span id="checkout-subtotal">Rp 0</span>
+                </div>
+                
+                <div class="summary-row">
+                    <span>Ongkos Kirim (<span id="courier-name">Reguler</span>)</span>
+                    <span id="checkout-ongkir">Rp 20.000</span>
+                </div>
+
+                <div class="summary-row" id="checkout-promo-row" style="display: none; color: var(--secondary-hover); font-weight: 500;">
+                    <span>Diskon Promo</span>
+                    <span id="checkout-diskon">-Rp 0</span>
+                </div>
+                
+                <div class="summary-row total-row">
+                    <span>Total Pembayaran</span>
+                    <span class="total-price" id="checkout-total">Rp 0</span>
+                </div>
+            </div>
+        </aside>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let subtotalVal = 0;
+    let ongkirVal = 20000;
+    let diskonVal = 0;
+    let totalVal = 0;
+
+    // Verify login & cart status
+    function initCheckout() {
+        cekLoginGlobal().then(loggedIn => {
+            if (!loggedIn) {
+                showToast('Anda harus login terlebih dahulu!', 'warning');
+                window.location.href = '/keranjang';
+                return;
+            }
+
+            fetch('/api/keranjang')
+                .then(res => res.json())
+                .then(data => {
+                    if (data.error || !data.keranjang || data.keranjang.length === 0) {
+                        showToast('Keranjang Anda kosong! Silakan pilih produk terlebih dahulu.', 'warning');
+                        window.location.href = '/produk';
+                        return;
+                    }
+                    
+                    document.getElementById('checkout-container').style.display = 'block';
+                    loadCheckoutSummary(data);
+                });
+        });
+    }
+
+    // Populate billing summaries
+    function loadCheckoutSummary(cartData) {
+        // Load items list summary on the right
+        const container = document.getElementById('checkout-items-summary');
+        container.innerHTML = '';
+
+        cartData.keranjang.forEach(item => {
+            const itemRow = document.createElement('div');
+            itemRow.style.display = 'flex';
+            itemRow.style.justifyContent = 'space-between';
+            itemRow.style.fontSize = '13.5px';
+            itemRow.style.color = 'var(--text-secondary)';
+            itemRow.innerHTML = `
+                <span style="max-width: 70%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                    <strong>${item.nama}</strong> <span style="color: var(--text-muted);">x${item.quantity}</span>
+                </span>
+                <span>Rp ${(item.harga * item.quantity).toLocaleString('id-ID')}</span>
+            `;
+            container.appendChild(itemRow);
+        });
+
+        // Read values from localStorage set by cart page (if any) or fallback
+        subtotalVal = cartData.total;
+        
+        const localSubtotal = parseInt(localStorage.getItem('checkout_subtotal') || '0');
+        if (localSubtotal === subtotalVal) {
+            ongkirVal = parseInt(localStorage.getItem('checkout_ongkir') || '20000');
+            diskonVal = parseInt(localStorage.getItem('checkout_diskon') || '0');
+        } else {
+            // Recalculate
+            ongkirVal = subtotalVal > 300000 ? 0 : 20000;
+            diskonVal = 0;
+        }
+
+        updateBillingDisplay();
+    }
+
+    // Update courier price
+    function updateCourier(fee, name) {
+        // Toggle Active labels in UI
+        const courierLabels = document.querySelectorAll('input[name="shipping-courier"]');
+        courierLabels.forEach(input => {
+            const parentLabel = input.parentElement;
+            if (input.checked) {
+                parentLabel.classList.add('active');
+            } else {
+                parentLabel.classList.remove('active');
+            }
+        });
+
+        // If free shipping criteria is met, keep ongkir free for reguler, but charge express
+        if (subtotalVal > 300000 && name === 'Reguler') {
+            ongkirVal = 0;
+            document.getElementById('courier-name').textContent = 'Reguler - Gratis';
+        } else {
+            ongkirVal = fee;
+            document.getElementById('courier-name').textContent = name;
+        }
+
+        updateBillingDisplay();
+    }
+
+    // Toggle payments visual active state in HTML
+    document.addEventListener('change', (e) => {
+        if (e.target.name === 'payment-method') {
+            const pMethods = document.querySelectorAll('input[name="payment-method"]');
+            pMethods.forEach(input => {
+                const parentLabel = input.parentElement;
+                if (input.checked) {
+                    parentLabel.classList.add('active');
+                } else {
+                    parentLabel.classList.remove('active');
+                }
+            });
+        }
+    });
+
+    // Update display prices
+    function updateBillingDisplay() {
+        totalVal = subtotalVal + ongkirVal - diskonVal;
+
+        document.getElementById('checkout-subtotal').textContent = `Rp ${subtotalVal.toLocaleString('id-ID')}`;
+        document.getElementById('checkout-ongkir').textContent = ongkirVal === 0 ? 'Gratis' : `Rp ${ongkirVal.toLocaleString('id-ID')}`;
+        
+        if (diskonVal > 0) {
+            document.getElementById('checkout-promo-row').style.display = 'flex';
+            document.getElementById('checkout-diskon').textContent = `-Rp ${diskonVal.toLocaleString('id-ID')}`;
+        } else {
+            document.getElementById('checkout-promo-row').style.display = 'none';
+        }
+
+        document.getElementById('checkout-total').textContent = `Rp ${totalVal.toLocaleString('id-ID')}`;
+    }
+
+    // Submit Order to backend API
+    function buatPesanan() {
+        const address = document.getElementById('checkout-address').value.trim();
+        const city = document.getElementById('checkout-city').value.trim();
+        const postal = document.getElementById('checkout-postal').value.trim();
+        const errorField = document.getElementById('checkout-error');
+        const successField = document.getElementById('checkout-success');
+        const submitBtn = document.getElementById('btn-submit-pesanan');
+        const submitText = document.getElementById('btn-submit-text');
+
+        if (!address || !city || !postal) {
+            errorField.textContent = 'Silakan isi alamat lengkap, kota, dan kode pos pengiriman!';
+            showToast('Lengkapi alamat pengiriman Anda!', 'error');
+            return;
+        }
+
+        errorField.textContent = '';
+        submitBtn.disabled = true;
+        submitBtn.style.cursor = 'not-allowed';
+        submitText.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memproses Pesanan...';
+
+        const payload = {
+            address: address,
+            city: city,
+            postal_code: postal
+        };
+
+        fetch('/api/checkout', {
+            method : 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body   : JSON.stringify(payload)
+        })
+        .then(res => {
+            if (!res.ok) {
+                return res.json().then(data => { throw new Error(data.error || 'Gagal membuat pesanan') });
+            }
+            return res.json();
+        })
+        .then(data => {
+            successField.textContent = `Pesanan #${data.order_id} berhasil dibuat!`;
+            showToast(`Sukses membuat pesanan #${data.order_id}!`, 'success');
+            
+            // Clear checkout variables in local storage
+            localStorage.removeItem('checkout_subtotal');
+            localStorage.removeItem('checkout_ongkir');
+            localStorage.removeItem('checkout_diskon');
+            localStorage.removeItem('checkout_total');
+
+            updateBadgeKeranjang();
+
+            setTimeout(() => {
+                window.location.href = '/pesanan-saya';
+            }, 2000);
+        })
+        .catch(err => {
+            errorField.textContent = err.message;
+            submitBtn.disabled = false;
+            submitBtn.style.cursor = 'pointer';
+            submitText.textContent = 'Konfirmasi & Buat Pesanan';
+        });
+    }
+
+    // INIT
+    document.addEventListener('DOMContentLoaded', () => {
+        initCheckout();
+    });
+</script>
+{% endblock %}

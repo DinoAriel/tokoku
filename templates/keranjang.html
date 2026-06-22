@@ -1,0 +1,294 @@
+{% extends 'base.html' %}
+
+{% block title %}Keranjang Belanja - TokoKu{% endblock %}
+
+{% block content %}
+<div id="login-warning-container" style="display: none; text-align: center; padding: 80px 20px;" class="card-premium">
+    <div style="font-size: 72px; color: var(--text-muted); margin-bottom: 20px;"><i class="fa-solid fa-lock"></i></div>
+    <h2 style="font-size: 24px; margin-bottom: 12px;">Akses Terbatas</h2>
+    <p style="color: var(--text-secondary); margin-bottom: 24px;">Silakan login terlebih dahulu untuk mengakses keranjang belanja Anda.</p>
+    <button onclick="bukaModal('modal-login')" class="btn-primary">
+        <i class="fa-solid fa-sign-in-alt"></i> Login Sekarang
+    </button>
+</div>
+
+<div id="cart-content-container" style="display: none;">
+    <h1 style="font-size: 28px; margin-bottom: 24px;">Keranjang Belanja</h1>
+    
+    <div class="cart-checkout-layout" id="cart-layout">
+        
+        <!-- CART ITEMS (LEFT COLUMN) -->
+        <div class="cart-items-wrapper" id="cart-items-list">
+            <!-- Populated by JS -->
+        </div>
+
+        <!-- SUMMARY CARD (RIGHT COLUMN) -->
+        <aside class="summary-card">
+            <h2>Ringkasan Belanja</h2>
+            
+            <div class="summary-row">
+                <span>Subtotal Produk</span>
+                <span id="summary-subtotal">Rp 0</span>
+            </div>
+            
+            <div class="summary-row">
+                <span>Ongkos Kirim</span>
+                <span id="summary-ongkir">Rp 20.000</span>
+            </div>
+
+            <div class="summary-row" id="promo-row" style="display: none; color: var(--secondary-hover); font-weight: 500;">
+                <span>Diskon Promo (10%)</span>
+                <span id="summary-promo-diskon">-Rp 0</span>
+            </div>
+            
+            <!-- Cosmetic Promocode Input -->
+            <div style="margin: 20px 0 16px 0;">
+                <label for="promo-input" style="font-size: 12px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; display: block; margin-bottom: 8px;">Kode Promo</label>
+                <div style="display: flex; gap: 8px;">
+                    <input type="text" id="promo-input" class="input-field" placeholder="Masukkan kode promo" style="margin-bottom: 0; padding: 10px 12px; font-size: 13px;">
+                    <button onclick="applyPromoCode()" class="btn-login-nav" style="border-radius: var(--radius-md); font-size: 13px; white-space: nowrap; padding: 0 14px;">Gunakan</button>
+                </div>
+                <small id="promo-status-msg" style="display: block; margin-top: 4px; font-size: 12px; font-weight: 500;"></small>
+            </div>
+
+            <div class="summary-row total-row">
+                <span>Total Bayar</span>
+                <span class="total-price" id="summary-total">Rp 0</span>
+            </div>
+
+            <a href="/checkout" class="btn-primary btn-checkout">
+                Lanjut ke Checkout <i class="fa-solid fa-credit-card"></i>
+            </a>
+
+            <div style="margin-top: 16px; text-align: center;">
+                <a href="/produk" style="font-size: 14px; color: var(--primary); font-weight: 600;"><i class="fa-solid fa-arrow-left"></i> Kembali Belanja</a>
+            </div>
+        </aside>
+    </div>
+
+    <!-- EMPTY STATE -->
+    <div class="empty-cart-state" id="empty-cart-state" style="display: none;">
+        <div class="empty-cart-icon">🛒</div>
+        <h2>Keranjang Belanja Kosong</h2>
+        <p>Anda belum menambahkan produk apa pun ke dalam keranjang belanja Anda.</p>
+        <a href="/produk" class="btn-primary">
+            Cari Produk Sekarang <i class="fa-solid fa-arrow-right"></i>
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let cartData = { keranjang: [], total: 0 };
+    let promoDiscount = 0; // 0% default
+    let isPromoApplied = false;
+
+    // Check login first
+    function cekLoginCart() {
+        cekLoginGlobal().then(loggedIn => {
+            if (loggedIn) {
+                document.getElementById('login-warning-container').style.display = 'none';
+                document.getElementById('cart-content-container').style.display = 'block';
+                loadCart();
+            } else {
+                document.getElementById('login-warning-container').style.display = 'block';
+                document.getElementById('cart-content-container').style.display = 'none';
+            }
+        });
+    }
+
+    // Load Cart Items
+    function loadCart() {
+        fetch('/api/keranjang')
+            .then(res => res.json())
+            .then(data => {
+                if (data.error) {
+                    showToast(data.error, 'error');
+                    return;
+                }
+                cartData = data;
+                renderCart();
+            })
+            .catch(err => {
+                console.error("Gagal load keranjang:", err);
+                showToast("Gagal mengambil data keranjang.", "error");
+            });
+    }
+
+    // Render Cart layout
+    function renderCart() {
+        const itemsList = document.getElementById('cart-items-list');
+        const cartLayout = document.getElementById('cart-layout');
+        const emptyState = document.getElementById('empty-cart-state');
+
+        if (!cartData.keranjang || cartData.keranjang.length === 0) {
+            cartLayout.style.display = 'none';
+            emptyState.style.display = 'block';
+            return;
+        }
+
+        cartLayout.style.display = 'grid';
+        emptyState.style.display = 'none';
+
+        itemsList.innerHTML = '';
+        cartData.keranjang.forEach(item => {
+            // We can guess category emoji or details
+            // Send requests to api/produk/<id> or just use general item style
+            const card = document.createElement('div');
+            card.className = 'cart-item-card fade-in';
+            card.innerHTML = `
+                <div class="cart-item-info">
+                    <div class="cart-item-icon">📦</div>
+                    <div class="cart-item-details">
+                        <h3>${item.nama}</h3>
+                        <span class="cart-item-category">ID: ${item.product_id}</span>
+                        <div class="cart-item-price-unit">Rp ${item.harga.toLocaleString('id-ID')} / unit</div>
+                    </div>
+                </div>
+                
+                <div class="cart-item-controls">
+                    <div class="quantity-adjuster">
+                        <button class="btn-qty" onclick="kurangQty(${item.product_id})"><i class="fa-solid fa-minus"></i></button>
+                        <span class="qty-val">${item.quantity}</span>
+                        <button class="btn-qty" onclick="tambahQty(${item.product_id}, '${item.nama.replace(/'/g, "\\'")}', ${item.harga})"><i class="fa-solid fa-plus"></i></button>
+                    </div>
+                    <div class="cart-item-subtotal">
+                        Rp ${(item.harga * item.quantity).toLocaleString('id-ID')}
+                    </div>
+                    <button class="btn-delete-cart-item" onclick="hapusItem(${item.product_id}, '${item.nama.replace(/'/g, "\\'")}')" title="Hapus Produk">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </div>
+            `;
+            itemsList.appendChild(card);
+        });
+
+        // Recalculate summary card prices
+        recalculateTotals();
+    }
+
+    // Recalculate totals including shipping & discounts
+    function recalculateTotals() {
+        const subtotal = cartData.total;
+        
+        // Ongkir: free if subtotal > 300.000, else flat 20.000
+        const ongkir = subtotal > 300000 ? 0 : 20000;
+        
+        let discountVal = 0;
+        if (isPromoApplied) {
+            discountVal = Math.round(subtotal * 0.1); // 10% discount
+            document.getElementById('promo-row').style.display = 'flex';
+            document.getElementById('summary-promo-diskon').textContent = `-Rp ${discountVal.toLocaleString('id-ID')}`;
+        } else {
+            document.getElementById('promo-row').style.display = 'none';
+        }
+
+        const totalPay = subtotal + ongkir - discountVal;
+
+        document.getElementById('summary-subtotal').textContent = `Rp ${subtotal.toLocaleString('id-ID')}`;
+        document.getElementById('summary-ongkir').textContent = ongkir === 0 ? 'Gratis Ongkir' : `Rp ${ongkir.toLocaleString('id-ID')}`;
+        document.getElementById('summary-total').textContent = `Rp ${totalPay.toLocaleString('id-ID')}`;
+        
+        // Simpan ongkir dan diskon ke session/local storage agar dibaca di checkout
+        localStorage.setItem('checkout_subtotal', subtotal);
+        localStorage.setItem('checkout_ongkir', ongkir);
+        localStorage.setItem('checkout_diskon', discountVal);
+        localStorage.setItem('checkout_total', totalPay);
+    }
+
+    // Apply Promocode
+    function applyPromoCode() {
+        const codeInput = document.getElementById('promo-input').value.toUpperCase().trim();
+        const statusMsg = document.getElementById('promo-status-msg');
+
+        if (codeInput === 'TOKOKUPROMO' || codeInput === 'DISKON10') {
+            isPromoApplied = true;
+            statusMsg.style.color = 'var(--secondary-hover)';
+            statusMsg.textContent = 'Kode promo berhasil digunakan! Diskon 10% diterapkan.';
+            showToast('Kode promo TOKOKUPROMO berhasil diterapkan!', 'success');
+            recalculateTotals();
+        } else if (codeInput === '') {
+            statusMsg.textContent = '';
+        } else {
+            isPromoApplied = false;
+            statusMsg.style.color = 'var(--danger)';
+            statusMsg.textContent = 'Kode promo tidak valid atau kadaluwarsa.';
+            showToast('Kode promo tidak valid.', 'error');
+            recalculateTotals();
+        }
+    }
+
+    // Action Plus Qty
+    function tambahQty(id, nama, harga) {
+        fetch('/api/keranjang/tambah', {
+            method : 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body   : JSON.stringify({
+                product_id: id,
+                nama      : nama,
+                harga     : harga
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) {
+                showToast(data.error, 'error');
+            } else {
+                updateBadgeKeranjang();
+                loadCart();
+            }
+        });
+    }
+
+    // Action Minus Qty
+    function kurangQty(id) {
+        fetch('/api/keranjang/kurang', {
+            method : 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body   : JSON.stringify({
+                product_id: id
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) {
+                showToast(data.error, 'error');
+            } else {
+                updateBadgeKeranjang();
+                loadCart();
+            }
+        });
+    }
+
+    // Action Delete Qty
+    function hapusItem(id, nama) {
+        if (!confirm(`Apakah Anda yakin ingin menghapus ${nama} dari keranjang?`)) {
+            return;
+        }
+
+        fetch('/api/keranjang/hapus', {
+            method : 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body   : JSON.stringify({
+                product_id: id
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) {
+                showToast(data.error, 'error');
+            } else {
+                updateBadgeKeranjang();
+                showToast(`${nama} berhasil dihapus dari keranjang.`, 'info');
+                loadCart();
+            }
+        });
+    }
+
+    // INIT
+    document.addEventListener('DOMContentLoaded', () => {
+        cekLoginCart();
+    });
+</script>
+{% endblock %}

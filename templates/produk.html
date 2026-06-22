@@ -1,0 +1,389 @@
+{% extends 'base.html' %}
+
+{% block title %}Produk - TokoKu{% endblock %}
+
+{% block content %}
+<div class="produk-layout">
+    
+    <!-- SIDEBAR FILTER -->
+    <aside class="filter-sidebar">
+        <div class="filter-group">
+            <h3>Pencarian</h3>
+            <div class="search-input-wrapper">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="search-box" class="search-input" placeholder="Cari nama produk..." oninput="applyFilters()">
+            </div>
+        </div>
+
+        <div class="filter-group">
+            <h3>Kategori</h3>
+            <div class="category-list" id="category-filter-list">
+                <button class="btn-filter-category active" data-category="all" onclick="selectCategory('all', this)">
+                    <span>Semua Kategori</span>
+                    <i class="fa-solid fa-chevron-right"></i>
+                </button>
+                <!-- Categories populated by JS -->
+            </div>
+        </div>
+
+        <div class="filter-group">
+            <h3>Urutkan</h3>
+            <select id="sort-select" class="sort-select" onchange="applyFilters()">
+                <option value="default">Terbaru</option>
+                <option value="murah">Harga: Terendah - Tertinggi</option>
+                <option value="mahal">Harga: Tertinggi - Terendah</option>
+                <option value="nama">Nama: A - Z</option>
+            </select>
+        </div>
+    </aside>
+
+    <!-- PRODUCT LIST AREA -->
+    <section class="produk-main-content">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+            <h1 id="produk-heading-title">Semua Produk</h1>
+            <span id="produk-count-meta" style="font-size: 14px; color: var(--text-secondary); font-weight: 500;">Menampilkan 0 produk</span>
+        </div>
+        
+        <!-- Grid Products -->
+        <div class="produk-grid-modern" id="products-container">
+            <!-- Loading Skeletons or Cards populated by JS -->
+        </div>
+    </section>
+</div>
+
+<!-- PRODUCT DETAIL MODAL -->
+<div class="modal" id="modal-detail-produk">
+    <div class="modal-content scale-up" style="max-width: 600px;">
+        <div class="modal-header">
+            <h2 id="detail-nama">Detail Produk</h2>
+            <button class="close-btn" onclick="tutupModal('modal-detail-produk')">&times;</button>
+        </div>
+        <div class="modal-body" style="padding: 0;">
+            <div style="display: grid; grid-template-columns: 220px 1fr; border-bottom: 1px solid var(--border-color);">
+                <div id="detail-img-box" style="height: 220px; font-size: 80px; display: flex; align-items: center; justify-content: center; background-color: var(--bg-main);">
+                    📦
+                </div>
+                <div style="padding: 24px; display: flex; flex-direction: column; justify-content: center;">
+                    <span id="detail-kategori" class="category-tag" style="position: static; display: inline-block; margin-bottom: 8px; width: fit-content;">Kategori</span>
+                    <h3 id="detail-nama-title" style="font-size: 22px; margin-bottom: 12px;">Nama Produk</h3>
+                    <p id="detail-harga" style="font-size: 24px; font-weight: 800; color: var(--danger); margin-bottom: 12px;">Rp 0</p>
+                    <p id="detail-stok-status" style="font-size: 14px; font-weight: 500; color: var(--text-secondary);"></p>
+                </div>
+            </div>
+            <div style="padding: 24px;">
+                <h4 style="font-size: 15px; margin-bottom: 10px; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.5px;">Deskripsi Produk</h4>
+                <p id="detail-deskripsi" style="font-size: 14px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 24px;">
+                    Deskripsi detail produk akan dimuat di sini...
+                </p>
+                <div style="display: flex; gap: 12px;">
+                    <button id="btn-detail-tambah-keranjang" class="btn-primary" style="flex: 1; justify-content: center; padding: 14px;">
+                        <i class="fa-solid fa-cart-plus"></i> Masukkan Keranjang
+                    </button>
+                    <button class="btn-login-nav" onclick="tutupModal('modal-detail-produk')" style="padding: 0 20px; border-radius: var(--radius-md);">
+                        Kembali
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let allProducts = [];
+    let currentCategory = 'all';
+
+    // Get Emoji based on category name
+    function getCategoryEmoji(category) {
+        if (!category) return '📦';
+        const cat = category.toLowerCase();
+        if (cat.includes('elektronik') || cat.includes('laptop') || cat.includes('hp') || cat.includes('gadget')) return '💻';
+        if (cat.includes('pakaian') || cat.includes('baju') || cat.includes('fashion') || cat.includes('celana')) return '👕';
+        if (cat.includes('makanan') || cat.includes('minuman') || cat.includes('snack') || cat.includes('kuliner')) return '🍔';
+        if (cat.includes('kesehatan') || cat.includes('obat') || cat.includes('vitamin')) return '💊';
+        if (cat.includes('olahraga')) return '⚽';
+        return '📦';
+    }
+
+    // Get Mock Description based on category name
+    function getMockDescription(name, category) {
+        const cat = category.toLowerCase();
+        if (cat.includes('elektronik')) {
+            return `Spesifikasi premium ${name} dirancang untuk menunjang performa produktivitas tinggi Anda. Dibuat dengan material kokoh, teknologi sirkuit terbaru, hemat daya, serta memiliki garansi resmi selama 1 tahun. Sangat ideal untuk penggunaan harian maupun profesional.`;
+        }
+        if (cat.includes('pakaian')) {
+            return `${name} menawarkan kenyamanan maksimal dengan serat kain pilihan berkualitas tinggi yang menyerap keringat. Desain kasual nan elegan sangat cocok dikenakan di berbagai suasana formal maupun santai. Jahitan presisi menjamin keawetan produk dalam jangka panjang.`;
+        }
+        if (cat.includes('makanan')) {
+            return `${name} diproduksi secara higienis menggunakan bahan-bahan baku alami premium berkualitas. Cita rasa lezat otentik yang khas sangat digemari keluarga. Produk ini aman dikonsumsi harian dan telah tersertifikasi kebersihannya serta dikemas dengan teknologi kedap udara.`;
+        }
+        return `Dapatkan kenyamanan dan efisiensi produk ${name} dalam aktivitas keseharian Anda. Dirancang secara ergonomis dan tahan lama demi memberikan kepuasan berbelanja terbaik Anda. Produk ini telah diuji kualitasnya sebelum dikirimkan ke pelanggan setia kami.`;
+    }
+
+    // Load Products from database
+    function loadProducts() {
+        const container = document.getElementById('products-container');
+        container.innerHTML = `
+            <div style="grid-column: 1/-1; text-align: center; padding: 40px;">
+                <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 32px; color: var(--primary); margin-bottom: 12px;"></i>
+                <p style="color: var(--text-secondary); font-weight: 500;">Memuat produk dari database SQL Dev...</p>
+            </div>
+        `;
+
+        fetch('/api/produk')
+            .then(res => res.json())
+            .then(data => {
+                if (data.error) {
+                    showToast(data.error, 'error');
+                    container.innerHTML = `<div class="no-results"><p style="color: var(--danger)">Terjadi kesalahan database: ${data.error}</p></div>`;
+                    return;
+                }
+                allProducts = data;
+                
+                // Populate category filter sidebar dynamically
+                populateCategories(data);
+                
+                // Handle filter pre-selection from url params
+                const urlParams = new URLSearchParams(window.location.search);
+                const catParam = urlParams.get('kategori');
+                if (catParam) {
+                    currentCategory = catParam;
+                }
+
+                applyFilters();
+            })
+            .catch(err => {
+                console.error("Gagal load produk:", err);
+                container.innerHTML = `<div class="no-results"><p style="color: var(--danger)">Gagal terhubung ke python backend.</p></div>`;
+            });
+    }
+
+    // Populate Category buttons
+    function populateCategories(products) {
+        const catList = document.getElementById('category-filter-list');
+        // Clear all but the first (Semua Kategori)
+        const allBtn = catList.firstElementChild;
+        catList.innerHTML = '';
+        catList.appendChild(allBtn);
+
+        // Extract unique categories
+        const categories = [...new Set(products.map(p => p.kategori))].filter(Boolean);
+        
+        categories.forEach(cat => {
+            const btn = document.createElement('button');
+            btn.className = 'btn-filter-category';
+            btn.dataset.category = cat;
+            btn.onclick = () => selectCategory(cat, btn);
+            btn.innerHTML = `
+                <span>${cat}</span>
+                <i class="fa-solid fa-chevron-right"></i>
+            `;
+            catList.appendChild(btn);
+        });
+    }
+
+    // Select Category Filter
+    function selectCategory(category, btnElement) {
+        // Toggle Active
+        document.querySelectorAll('.btn-filter-category').forEach(b => b.classList.remove('active'));
+        btnElement.classList.add('active');
+        
+        currentCategory = category;
+        
+        // Update title
+        const heading = document.getElementById('produk-heading-title');
+        if (category === 'all') {
+            heading.textContent = 'Semua Produk';
+        } else {
+            heading.textContent = category;
+        }
+
+        applyFilters();
+    }
+
+    // Add product to cart
+    function beliProduk(id, nama, harga, event) {
+        if (event) event.stopPropagation(); // Prevent opening detail modal
+        
+        fetch('/api/keranjang/tambah', {
+            method : 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body   : JSON.stringify({
+                product_id: id,
+                nama      : nama,
+                harga     : harga
+            })
+        })
+        .then(res => {
+            if (res.status === 401) {
+                showToast('Silakan login terlebih dahulu!', 'warning');
+                bukaModal('modal-login');
+                throw new Error('Unauthorized');
+            }
+            return res.json();
+        })
+        .then(data => {
+            if (data.error) {
+                showToast(data.error, 'error');
+            } else {
+                updateBadgeKeranjang();
+                showToast(`Sukses menambahkan ${nama} ke keranjang!`, 'success');
+            }
+        })
+        .catch(err => {
+            if (err.message !== 'Unauthorized') {
+                console.error("Gagal tambah keranjang:", err);
+            }
+        });
+    }
+
+    // Open detail modal
+    function detailProduk(id) {
+        const product = allProducts.find(p => p.id === id);
+        if (!product) return;
+
+        document.getElementById('detail-nama').textContent = `Detail: ${product.nama}`;
+        document.getElementById('detail-nama-title').textContent = product.nama;
+        document.getElementById('detail-kategori').textContent = product.kategori;
+        document.getElementById('detail-harga').textContent = `Rp ${product.harga.toLocaleString('id-ID')}`;
+        
+        const imgBox = document.getElementById('detail-img-box');
+        imgBox.innerHTML = getCategoryEmoji(product.kategori);
+
+        const stokStatus = document.getElementById('detail-stok-status');
+        if (product.stok === 0) {
+            stokStatus.innerHTML = `<span style="color: var(--danger); font-weight: bold;"><i class="fa-solid fa-circle-xmark"></i> Stok Habis</span>`;
+        } else if (product.stok < 30) {
+            stokStatus.innerHTML = `<span style="color: var(--warning); font-weight: bold;"><i class="fa-solid fa-triangle-exclamation"></i> Stok Menipis: Tinggal ${product.stok} unit</span>`;
+        } else {
+            stokStatus.innerHTML = `<span style="color: var(--secondary); font-weight: bold;"><i class="fa-solid fa-circle-check"></i> Stok Tersedia: ${product.stok} unit</span>`;
+        }
+
+        document.getElementById('detail-deskripsi').textContent = getMockDescription(product.nama, product.kategori);
+
+        // Add to cart button inside detail modal
+        const btnBeli = document.getElementById('btn-detail-tambah-keranjang');
+        btnBeli.onclick = () => {
+            tutupModal('modal-detail-produk');
+            beliProduk(product.id, product.nama, product.harga);
+        };
+
+        if (product.stok === 0) {
+            btnBeli.disabled = true;
+            btnBeli.className = 'btn-primary disabled';
+            btnBeli.textContent = 'Stok Habis';
+        } else {
+            btnBeli.disabled = false;
+            btnBeli.className = 'btn-primary';
+            btnBeli.innerHTML = `<i class="fa-solid fa-cart-plus"></i> Masukkan Keranjang`;
+        }
+
+        bukaModal('modal-detail-produk');
+    }
+
+    // Apply Filter Search, Category, and Sorting
+    function applyFilters() {
+        const searchQuery = document.getElementById('search-box').value.toLowerCase().trim();
+        const sortVal = document.getElementById('sort-select').value;
+        const container = document.getElementById('products-container');
+
+        // 1. Filter Category
+        let filtered = allProducts;
+        if (currentCategory !== 'all') {
+            filtered = filtered.filter(p => p.kategori === currentCategory);
+        }
+
+        // 2. Filter Search Box
+        if (searchQuery) {
+            filtered = filtered.filter(p => 
+                p.nama.toLowerCase().includes(searchQuery) || 
+                p.kategori.toLowerCase().includes(searchQuery)
+            );
+        }
+
+        // 3. Sort
+        if (sortVal === 'murah') {
+            filtered.sort((a, b) => a.harga - b.harga);
+        } else if (sortVal === 'mahal') {
+            filtered.sort((a, b) => b.harga - a.harga);
+        } else if (sortVal === 'nama') {
+            filtered.sort((a, b) => a.nama.localeCompare(b.nama));
+        } else {
+            // default sorted by product_id
+            filtered.sort((a, b) => a.id - b.id);
+        }
+
+        // Update count text
+        document.getElementById('produk-count-meta').textContent = `Menampilkan ${filtered.length} produk`;
+
+        // Render Cards
+        container.innerHTML = '';
+        if (filtered.length === 0) {
+            container.innerHTML = `
+                <div class="no-results">
+                    <div class="no-results-icon"><i class="fa-solid fa-box-open"></i></div>
+                    <h3>Produk Tidak Ditemukan</h3>
+                    <p>Coba gunakan kata kunci pencarian lain atau pilih kategori berbeda.</p>
+                </div>
+            `;
+            return;
+        }
+
+        filtered.forEach(p => {
+            const emoji = getCategoryEmoji(p.kategori);
+            
+            // Stock bar style
+            let stockFillClass = '';
+            let stockText = `Stok: ${p.stok}`;
+            let fillPct = Math.min((p.stok / 100) * 100, 100);
+            
+            if (p.stok === 0) {
+                stockFillClass = 'habis';
+                stockText = 'Habis';
+                fillPct = 100; // red bar full to show empty visual
+            } else if (p.stok < 30) {
+                stockFillClass = 'menipis';
+                stockText = `Stok Menipis (${p.stok})`;
+            }
+
+            const isOutOfStock = p.stok === 0;
+
+            const card = document.createElement('div');
+            card.className = 'produk-card-modern fade-in';
+            card.onclick = () => detailProduk(p.id);
+            card.innerHTML = `
+                <div class="produk-img-wrapper">
+                    <span class="category-tag">${p.kategori}</span>
+                    <span>${emoji}</span>
+                </div>
+                <div class="produk-info">
+                    <h3 class="produk-title" title="${p.nama}">${p.nama}</h3>
+                    
+                    <div class="produk-stock-info">
+                        <div class="produk-stock-bar">
+                            <div class="produk-stock-fill ${stockFillClass}" style="width: ${fillPct}%"></div>
+                        </div>
+                        <span>${stockText}</span>
+                    </div>
+
+                    <div class="produk-footer-meta">
+                        <span class="produk-price">Rp ${p.harga.toLocaleString('id-ID')}</span>
+                        <button class="btn-add-to-cart ${isOutOfStock ? 'disabled' : ''}" 
+                                ${isOutOfStock ? 'disabled' : ''}
+                                onclick="beliProduk(${p.id}, '${p.nama.replace(/'/g, "\\'")}', ${p.harga}, event)">
+                            ${isOutOfStock ? '<i class="fa-solid fa-slash"></i>' : '<i class="fa-solid fa-plus"></i>'}
+                        </button>
+                    </div>
+                </div>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    // INIT
+    document.addEventListener('DOMContentLoaded', () => {
+        loadProducts();
+    });
+</script>
+{% endblock %}

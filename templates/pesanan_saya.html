@@ -1,0 +1,287 @@
+{% extends 'base.html' %}
+
+{% block title %}Riwayat Pesanan - TokoKu{% endblock %}
+
+{% block content %}
+<div id="login-warning-container" style="display: none; text-align: center; padding: 80px 20px;" class="card-premium">
+    <div style="font-size: 72px; color: var(--text-muted); margin-bottom: 20px;"><i class="fa-solid fa-lock"></i></div>
+    <h2 style="font-size: 24px; margin-bottom: 12px;">Akses Terbatas</h2>
+    <p style="color: var(--text-secondary); margin-bottom: 24px;">Silakan login terlebih dahulu untuk mengakses riwayat pesanan Anda.</p>
+    <button onclick="bukaModal('modal-login')" class="btn-primary">
+        <i class="fa-solid fa-sign-in-alt"></i> Login Sekarang
+    </button>
+</div>
+
+<div id="orders-content-container" style="display: none;">
+    <h1 style="font-size: 28px; margin-bottom: 8px;">Pesanan Saya</h1>
+    <p style="color: var(--text-secondary); margin-bottom: 30px;">Pantau status pengiriman dan riwayat belanja Anda.</p>
+
+    <!-- Loader -->
+    <div id="orders-loader" style="text-align: center; padding: 40px;">
+        <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 32px; color: var(--primary); margin-bottom: 12px;"></i>
+        <p style="color: var(--text-secondary); font-weight: 500;">Memuat riwayat transaksi...</p>
+    </div>
+
+    <!-- Orders list -->
+    <div class="orders-list-container" id="orders-list">
+        <!-- Populated by JS -->
+    </div>
+
+    <!-- Empty State -->
+    <div class="empty-cart-state" id="empty-orders-state" style="display: none;">
+        <div class="empty-cart-icon"><i class="fa-solid fa-receipt"></i></div>
+        <h2>Belum Ada Transaksi</h2>
+        <p>Anda belum pernah melakukan pemesanan di TokoKu.</p>
+        <a href="/produk" class="btn-primary">
+            Mulai Belanja Sekarang <i class="fa-solid fa-arrow-right"></i>
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Verify login
+    function cekLoginOrders() {
+        cekLoginGlobal().then(loggedIn => {
+            if (loggedIn) {
+                document.getElementById('login-warning-container').style.display = 'none';
+                document.getElementById('orders-content-container').style.display = 'block';
+                loadMyOrders();
+            } else {
+                document.getElementById('login-warning-container').style.display = 'block';
+                document.getElementById('orders-content-container').style.display = 'none';
+            }
+        });
+    }
+
+    // Load orders
+    function loadMyOrders() {
+        const loader = document.getElementById('orders-loader');
+        const list = document.getElementById('orders-list');
+        const emptyState = document.getElementById('empty-orders-state');
+
+        fetch('/api/pesanan-saya')
+            .then(res => res.json())
+            .then(data => {
+                loader.style.display = 'none';
+                if (data.error) {
+                    showToast(data.error, 'error');
+                    list.innerHTML = `<div style="text-align:center; color:var(--danger)">Error: ${data.error}</div>`;
+                    return;
+                }
+
+                if (!data || data.length === 0) {
+                    list.style.display = 'none';
+                    emptyState.style.display = 'block';
+                    return;
+                }
+
+                list.style.display = 'flex';
+                emptyState.style.display = 'none';
+
+                list.innerHTML = '';
+                data.forEach(order => {
+                    const card = createOrderCard(order);
+                    list.appendChild(card);
+                });
+            })
+            .catch(err => {
+                console.error("Gagal load pesanan-saya:", err);
+                loader.style.display = 'none';
+                showToast("Gagal memuat riwayat pesanan.", "error");
+            });
+    }
+
+    // Create Order Card Component
+    function createOrderCard(order) {
+        const card = document.createElement('div');
+        card.className = 'order-group-card fade-in';
+        card.id = `order-card-${order.id}`;
+
+        const tglStr = order.tanggal.substring(0, 10);
+        const totalFormatted = order.total.toLocaleString('id-ID');
+        
+        // Match status to badge class
+        let badgeClass = 'status-pending';
+        if (order.status === 'PROCESSING') badgeClass = 'status-processing';
+        else if (order.status === 'SHIPPED') badgeClass = 'status-shipped';
+        else if (order.status === 'DELIVERED') badgeClass = 'status-delivered';
+        else if (order.status === 'CANCELLED') badgeClass = 'status-cancelled';
+
+        // Build Timeline Tracker
+        let timelineHTML = '';
+        if (order.status === 'CANCELLED') {
+            timelineHTML = `
+                <div class="order-timeline" style="justify-content: center; margin-top: 15px; padding-top: 15px;">
+                    <div class="timeline-step cancelled" style="width: 100%">
+                        <div class="timeline-icon"><i class="fa-solid fa-circle-xmark"></i></div>
+                        <span class="timeline-label" style="color: var(--danger)">Pesanan Dibatalkan</span>
+                    </div>
+                </div>
+            `;
+        } else {
+            const steps = [
+                { key: 'PENDING', label: 'Diterima' },
+                { key: 'PROCESSING', label: 'Diproses' },
+                { key: 'SHIPPED', label: 'Dikirim' },
+                { key: 'DELIVERED', label: 'Tiba' }
+            ];
+            
+            // Determine active levels
+            let currentStepIdx = 0; // PENDING
+            if (order.status === 'PROCESSING') currentStepIdx = 1;
+            else if (order.status === 'SHIPPED') currentStepIdx = 2;
+            else if (order.status === 'DELIVERED') currentStepIdx = 3;
+
+            timelineHTML = `
+                <div class="order-timeline">
+            `;
+
+            steps.forEach((step, idx) => {
+                let stepClass = '';
+                let iconClass = 'fa-solid fa-circle';
+                if (idx < currentStepIdx) {
+                    stepClass = 'completed';
+                    iconClass = 'fa-solid fa-check';
+                } else if (idx === currentStepIdx) {
+                    stepClass = 'active';
+                    if (step.key === 'PENDING') iconClass = 'fa-solid fa-receipt';
+                    else if (step.key === 'PROCESSING') iconClass = 'fa-solid fa-gears';
+                    else if (step.key === 'SHIPPED') iconClass = 'fa-solid fa-truck-fast';
+                    else if (step.key === 'DELIVERED') iconClass = 'fa-solid fa-house-chimney';
+                } else {
+                    iconClass = 'fa-solid fa-circle';
+                }
+
+                timelineHTML += `
+                    <div class="timeline-step ${stepClass}">
+                        <div class="timeline-icon"><i class="${iconClass}"></i></div>
+                        <span class="timeline-label">${step.label}</span>
+                    </div>
+                `;
+            });
+
+            timelineHTML += `</div>`;
+        }
+
+        card.innerHTML = `
+            <div class="order-header-premium">
+                <div class="order-meta-info">
+                    <span>No. Pesanan: <strong>#${order.id}</strong></span>
+                    <span>Tanggal: <strong>${tglStr}</strong></span>
+                    <span>Tujuan: <strong>${order.kota}</strong></span>
+                </div>
+                <span class="order-status-badge ${badgeClass}">${order.status}</span>
+            </div>
+            
+            <div class="order-body-premium">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 20px;">
+                    <div>
+                        <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 4px;">Alamat Pengiriman:</p>
+                        <p style="font-size: 14.5px; font-weight: 500; color: var(--text-primary); max-width: 500px;">${order.alamat}, ${order.kota}</p>
+                    </div>
+                    <div style="text-align: right;">
+                        <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 4px;">Total Belanja:</p>
+                        <span class="order-total-price">Rp ${totalFormatted}</span>
+                    </div>
+                </div>
+
+                ${timelineHTML}
+
+                <!-- Accordion details -->
+                <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border-color);">
+                    <button class="btn-login-nav" onclick="toggleOrderDetails(${order.id})" style="border-radius: var(--radius-md); font-size: 13.5px; padding: 8px 16px;">
+                        <i class="fa-solid fa-list-ul"></i> <span id="toggle-text-${order.id}">Lihat Rincian Item</span>
+                    </button>
+                    
+                    <div id="details-section-${order.id}" style="display: none; margin-top: 16px; background-color: var(--bg-main); border-radius: var(--radius-md); padding: 16px; border: 1px solid var(--border-color);" class="fade-in">
+                        <div id="details-loader-${order.id}" style="text-align: center; padding: 10px;">
+                            <i class="fa-solid fa-spinner fa-spin" style="color: var(--primary);"></i> Memuat item pesanan...
+                        </div>
+                        <table style="width: 100%; border-collapse: collapse; display: none;" id="details-table-${order.id}">
+                            <thead>
+                                <tr style="border-bottom: 2px solid var(--border-color); text-align: left;">
+                                    <th style="padding: 8px; font-size: 12px; color: var(--text-secondary);">Nama Produk</th>
+                                    <th style="padding: 8px; font-size: 12px; color: var(--text-secondary); text-align: center; width: 80px;">Kuantitas</th>
+                                    <th style="padding: 8px; font-size: 12px; color: var(--text-secondary); text-align: right; width: 120px;">Harga Satuan</th>
+                                    <th style="padding: 8px; font-size: 12px; color: var(--text-secondary); text-align: right; width: 140px;">Subtotal</th>
+                                </tr>
+                            </thead>
+                            <tbody id="details-tbody-${order.id}">
+                                <!-- Loaded dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        return card;
+    }
+
+    // Toggle expansion of order items details
+    function toggleOrderDetails(orderId) {
+        const section = document.getElementById(`details-section-${orderId}`);
+        const textSpan = document.getElementById(`toggle-text-${orderId}`);
+        const table = document.getElementById(`details-table-${orderId}`);
+        const loader = document.getElementById(`details-loader-${orderId}`);
+        const tbody = document.getElementById(`details-tbody-${orderId}`);
+
+        if (section.style.display === 'none') {
+            section.style.display = 'block';
+            textSpan.textContent = 'Sembunyikan Rincian';
+            
+            // If items not loaded yet (tbody is empty)
+            if (tbody.children.length === 0) {
+                fetch(`/api/pesanan/${orderId}/items`)
+                    .then(res => res.json())
+                    .then(items => {
+                        loader.style.display = 'none';
+                        table.style.display = 'table';
+                        
+                        if (items.error) {
+                            tbody.innerHTML = `<tr><td colspan="4" style="color: var(--danger); text-align: center;">${items.error}</td></tr>`;
+                            return;
+                        }
+                        
+                        tbody.innerHTML = '';
+                        items.forEach(item => {
+                            const subtotal = item.harga * item.quantity;
+                            const tr = document.createElement('tr');
+                            tr.style.borderBottom = '1px solid var(--border-color)';
+                            tr.innerHTML = `
+                                <td style="padding: 10px 8px; font-size: 13.5px; font-weight: 600; color: var(--text-primary);">
+                                    📦 ${item.nama}
+                                </td>
+                                <td style="padding: 10px 8px; font-size: 13.5px; text-align: center;">
+                                    x${item.quantity}
+                                </td>
+                                <td style="padding: 10px 8px; font-size: 13.5px; text-align: right;">
+                                    Rp ${item.harga.toLocaleString('id-ID')}
+                                </td>
+                                <td style="padding: 10px 8px; font-size: 13.5px; font-weight: 700; text-align: right; color: var(--danger);">
+                                    Rp ${subtotal.toLocaleString('id-ID')}
+                                </td>
+                            `;
+                            tbody.appendChild(tr);
+                        });
+                    })
+                    .catch(err => {
+                        console.error("Gagal load order items:", err);
+                        loader.style.display = 'none';
+                        tbody.innerHTML = `<tr><td colspan="4" style="color: var(--danger); text-align: center;">Gagal memuat item.</td></tr>`;
+                    });
+            }
+        } else {
+            section.style.display = 'none';
+            textSpan.textContent = 'Lihat Rincian Item';
+        }
+    }
+
+    // INIT
+    document.addEventListener('DOMContentLoaded', () => {
+        cekLoginOrders();
+    });
+</script>
+{% endblock %}

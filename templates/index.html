@@ -1,0 +1,208 @@
+{% extends 'base.html' %}
+
+{% block title %}TokoKu - Belanja Online Mudah & Modern{% endblock %}
+
+{% block content %}
+    <!-- HERO SECTION -->
+    <div class="hero-premium">
+        <div class="hero-content">
+            <h1>Belanja Lebih Mudah, Lebih Cepat, Terpercaya 🚀</h1>
+            <p>Temukan produk-produk terbaik pilihan Anda dengan jaminan keamanan pembayaran dan pengiriman cepat ke seluruh wilayah.</p>
+            <a href="/produk" class="hero-btn">
+                Mulai Belanja <i class="fa-solid fa-arrow-right"></i>
+            </a>
+        </div>
+        <div class="hero-img">🛍️</div>
+    </div>
+
+    <!-- PROMO & VOUCHER CARDS (Replaced Statistics Section) -->
+    <div class="stats-premium">
+        <div class="stat-card-premium blue">
+            <div class="stat-icon-wrapper">
+                <i class="fa-solid fa-truck-fast"></i>
+            </div>
+            <div class="stat-info">
+                <h2>Bebas Ongkir</h2>
+                <p>Belanja minimal Rp 300.000</p>
+            </div>
+        </div>
+        <div class="stat-card-premium green">
+            <div class="stat-icon-wrapper">
+                <i class="fa-solid fa-tags"></i>
+            </div>
+            <div class="stat-info">
+                <h2>Diskon 10%</h2>
+                <p>Gunakan kode: <strong>TOKOKUPROMO</strong></p>
+            </div>
+        </div>
+        <div class="stat-card-premium amber">
+            <div class="stat-icon-wrapper">
+                <i class="fa-solid fa-shield-halved"></i>
+            </div>
+            <div class="stat-info">
+                <h2>100% Original</h2>
+                <p>Jaminan uang kembali jika palsu</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- KATEGORI POPULER -->
+    <h2 class="features-title">Kategori Populer</h2>
+    <div class="features-grid" style="margin-bottom: 60px;">
+        <div class="feature-card" style="cursor: pointer;" onclick="location.href='/produk?kategori=Elektronik'">
+            <div class="feature-icon" style="color: #6366f1;"><i class="fa-solid fa-laptop"></i></div>
+            <h3>Elektronik</h3>
+            <p>Gadget, laptop, aksesoris, dan perlengkapan elektronik modern lainnya.</p>
+        </div>
+        <div class="feature-card" style="cursor: pointer;" onclick="location.href='/produk?kategori=Pakaian'">
+            <div class="feature-icon" style="color: #10b981;"><i class="fa-solid fa-shirt"></i></div>
+            <h3>Pakaian</h3>
+            <p>Pakaian pria & wanita, sepatu, tas, dan aksesoris gaya terbaru.</p>
+        </div>
+        <div class="feature-card" style="cursor: pointer;" onclick="location.href='/produk?kategori=Makanan'">
+            <div class="feature-icon" style="color: #f59e0b;"><i class="fa-solid fa-cookie-bite"></i></div>
+            <h3>Makanan & Minuman</h3>
+            <p>Makanan ringan, minuman segar, bahan pokok, dan konsumsi harian.</p>
+        </div>
+    </div>
+
+    <!-- FEATURED PRODUCTS -->
+    <h2 class="features-title">Produk Pilihan Hari Ini</h2>
+    <div class="produk-grid-modern" id="featured-products-grid" style="margin-bottom: 60px;">
+        <!-- Loaded dynamically from /api/produk -->
+    </div>
+
+    <!-- KENAPA BELANJA DI TOKOKU -->
+    <h2 class="features-title">Kenapa Belanja di TokoKu?</h2>
+    <div class="features-grid">
+        <div class="feature-card">
+            <div class="feature-icon"><i class="fa-solid fa-truck-fast"></i></div>
+            <h3>Pengiriman Cepat</h3>
+            <p>Kami bekerja sama dengan kurir terpercaya untuk memastikan barang Anda tiba tepat waktu.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon"><i class="fa-solid fa-shield-halved"></i></div>
+            <h3>Keamanan Transaksi</h3>
+            <p>Semua pembayaran dienkripsi secara aman dan dihubungkan langsung ke sistem kami.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon"><i class="fa-solid fa-headset"></i></div>
+            <h3>Layanan 24/7</h3>
+            <p>Tim support kami selalu siap membantu menjawab segala pertanyaan Anda kapan saja.</p>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Helper to get category emoji
+    function getCategoryEmoji(category) {
+        if (!category) return '📦';
+        const cat = category.toLowerCase();
+        if (cat.includes('elektronik') || cat.includes('laptop') || cat.includes('hp')) return '💻';
+        if (cat.includes('pakaian') || cat.includes('baju') || cat.includes('fashion')) return '👕';
+        if (cat.includes('makanan') || cat.includes('minuman') || cat.includes('snack')) return '🍔';
+        return '📦';
+    }
+
+    // Add product to cart
+    function beliProduk(id, nama, harga, event) {
+        if (event) event.stopPropagation();
+        
+        fetch('/api/keranjang/tambah', {
+            method : 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body   : JSON.stringify({
+                product_id: id,
+                nama      : nama,
+                harga     : harga
+            })
+        })
+        .then(res => {
+            if (res.status === 401) {
+                showToast('Silakan login terlebih dahulu!', 'warning');
+                bukaModal('modal-login');
+                throw new Error('Unauthorized');
+            }
+            return res.json();
+        })
+        .then(data => {
+            if (data.error) {
+                showToast(data.error, 'error');
+            } else {
+                updateBadgeKeranjang();
+                showToast(`Sukses menambahkan ${nama} ke keranjang!`, 'success');
+            }
+        })
+        .catch(err => {
+            if (err.message !== 'Unauthorized') {
+                console.error("Gagal tambah keranjang:", err);
+            }
+        });
+    }
+
+    // Load 4 random/popular products
+    function loadFeaturedProducts() {
+        const grid = document.getElementById('featured-products-grid');
+        grid.innerHTML = `
+            <div style="grid-column: 1/-1; text-align: center; padding: 20px;">
+                <i class="fa-solid fa-spinner fa-spin" style="font-size: 24px; color: var(--primary);"></i>
+            </div>
+        `;
+        
+        fetch('/api/produk')
+            .then(res => res.json())
+            .then(data => {
+                if (data.error || !Array.isArray(data)) {
+                    grid.innerHTML = '<p style="grid-column: 1/-1; text-align: center; color: var(--text-secondary);">Gagal memuat produk unggulan.</p>';
+                    return;
+                }
+                
+                grid.innerHTML = '';
+                // Take first 4 products to showcase
+                const featured = data.slice(0, 4);
+                
+                featured.forEach(p => {
+                    const emoji = getCategoryEmoji(p.kategori);
+                    const isOutOfStock = p.stok === 0;
+                    
+                    const card = document.createElement('div');
+                    card.className = 'produk-card-modern fade-in';
+                    card.onclick = () => {
+                        window.location.href = `/produk?kategori=${encodeURIComponent(p.kategori)}`;
+                    };
+                    
+                    card.innerHTML = `
+                        <div class="produk-img-wrapper">
+                            <span class="category-tag">${p.kategori}</span>
+                            <span>${emoji}</span>
+                        </div>
+                        <div class="produk-info">
+                            <h3 class="produk-title" title="${p.nama}">${p.nama}</h3>
+                            <div class="produk-stock-info" style="margin-bottom: 12px;">
+                                <span>Stok: ${p.stok} unit</span>
+                            </div>
+                            <div class="produk-footer-meta">
+                                <span class="produk-price">Rp ${p.harga.toLocaleString('id-ID')}</span>
+                                <button class="btn-add-to-cart ${isOutOfStock ? 'disabled' : ''}" 
+                                        ${isOutOfStock ? 'disabled' : ''}
+                                        onclick="beliProduk(${p.id}, '${p.nama.replace(/'/g, "\\'")}', ${p.harga}, event)">
+                                    ${isOutOfStock ? '<i class="fa-solid fa-slash"></i>' : '<i class="fa-solid fa-plus"></i>'}
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+            })
+            .catch(err => {
+                console.error("Gagal load produk unggulan:", err);
+                grid.innerHTML = '<p style="grid-column: 1/-1; text-align: center; color: var(--text-secondary);">Gagal terhubung ke server.</p>';
+            });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadFeaturedProducts();
+    });
+</script>
+{% endblock %}

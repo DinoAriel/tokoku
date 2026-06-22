@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - TokoKu</title>
+    <!-- Fonts Google: Inter & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js CDN for visual insights -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"> <!-- to read toast and shared styles -->
+</head>
+<body style="background-color: var(--bg-main);">
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="sidebar-logo"><i class="fa-solid fa-sliders"></i> TokoKu Admin</div>
+        <nav class="sidebar-nav">
+            <a href="#" onclick="showSection('dashboard')" class="nav-item active" id="nav-dashboard">
+                <i class="fa-solid fa-chart-pie"></i> <span>Dashboard</span>
+            </a>
+            <a href="#" onclick="showSection('pesanan')" class="nav-item" id="nav-pesanan">
+                <i class="fa-solid fa-cart-flatbed"></i> <span>Manajemen Pesanan</span>
+            </a>
+            <a href="#" onclick="showSection('produk')" class="nav-item" id="nav-produk">
+                <i class="fa-solid fa-tags"></i> <span>Manajemen Produk</span>
+            </a>
+            <a href="#" onclick="showSection('pelanggan')" class="nav-item" id="nav-pelanggan">
+                <i class="fa-solid fa-users-gear"></i> <span>Manajemen Pelanggan</span>
+            </a>
+            <a href="/" class="nav-item" style="margin-top: 40px; border-top: 1px solid #1e293b; padding-top: 20px;">
+                <i class="fa-solid fa-house"></i> <span>Kembali ke Toko</span>
+            </a>
+        </nav>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-content">
+
+        <!-- HEADER -->
+        <div class="header">
+            <h1 id="page-title"><i class="fa-solid fa-chart-line"></i> Dashboard</h1>
+            <span id="tanggal"><i class="fa-solid fa-calendar-day"></i> </span>
+        </div>
+
+        <!-- TOAST CONTAINER -->
+        <div id="toast-container" class="toast-container"></div>
+
+        <!-- ==================== -->
+        <!-- SECTION DASHBOARD   -->
+        <!-- ==================== -->
+        <div id="section-dashboard" class="section">
+
+            <!-- STAT CARDS -->
+            <div class="stat-grid">
+                <div class="stat-card blue">
+                    <div class="stat-icon"><i class="fa-solid fa-box"></i></div>
+                    <div class="stat-info">
+                        <h2 id="stat-produk">0</h2>
+                        <p>Total Produk</p>
+                    </div>
+                </div>
+                <div class="stat-card green">
+                    <div class="stat-icon"><i class="fa-solid fa-cart-shopping"></i></div>
+                    <div class="stat-info">
+                        <h2 id="stat-pesanan">0</h2>
+                        <p>Total Pesanan</p>
+                    </div>
+                </div>
+                <div class="stat-card orange">
+                    <div class="stat-icon"><i class="fa-solid fa-users"></i></div>
+                    <div class="stat-info">
+                        <h2 id="stat-pelanggan">0</h2>
+                        <p>Total Pelanggan</p>
+                    </div>
+                </div>
+                <div class="stat-card red">
+                    <div class="stat-icon"><i class="fa-solid fa-wallet"></i></div>
+                    <div class="stat-info">
+                        <h2 id="stat-pendapatan">Rp 0</h2>
+                        <p>Total Pendapatan</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CHARTS ROW (Visual Insights) -->
+            <div class="charts-grid-premium" style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px; margin-bottom: 36px;">
+                <div class="card" style="margin-bottom: 0;">
+                    <div class="card-header">
+                        <h3><i class="fa-solid fa-chart-line"></i> Tren Pendapatan Penjualan Harian (Sukses)</h3>
+                    </div>
+                    <div class="card-body" style="padding: 20px; height: 320px;">
+                        <canvas id="chart-pendapatan"></canvas>
+                    </div>
+                </div>
+                <div class="card" style="margin-bottom: 0;">
+                    <div class="card-header">
+                        <h3><i class="fa-solid fa-chart-pie"></i> Status Pesanan</h3>
+                    </div>
+                    <div class="card-body" style="padding: 20px; height: 320px;">
+                        <canvas id="chart-status-pesanan"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px;">
+                <!-- PESANAN TERBARU -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fa-solid fa-receipt"></i> 5 Pesanan Terbaru</h3>
+                        <button onclick="showSection('pesanan')" class="btn-login-nav" style="font-size: 12px; padding: 6px 12px;">Lihat Semua</button>
+                    </div>
+                    <div class="card-body">
+                        <table id="tabel-pesanan-dashboard">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Pelanggan</th>
+                                    <th>Total</th>
+                                    <th>Status</th>
+                                    <th>Tanggal</th>
+                                </tr>
+                            </thead>
+                            <tbody id="body-pesanan-dashboard"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- PRODUK STOK RENDAH -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fa-solid fa-triangle-exclamation" style="color: var(--warning-hover);"></i> Produk Stok Menipis (&lt; 30)</h3>
+                        <button onclick="showSection('produk')" class="btn-login-nav" style="font-size: 12px; padding: 6px 12px;">Kelola Stok</button>
+                    </div>
+                    <div class="card-body">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Produk</th>
+                                    <th>Kategori</th>
+                                    <th style="text-align: center; width: 85px;">Stok</th>
+                                    <th>Harga</th>
+                                </tr>
+                            </thead>
+                            <tbody id="body-stok-rendah"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== -->
+        <!-- SECTION PESANAN     -->
+        <!-- ==================== -->
+        <div id="section-pesanan" class="section" style="display:none">
+            <div class="card">
+                <div class="card-header" style="flex-wrap: wrap; gap: 16px;">
+                    <h3><i class="fa-solid fa-cart-flatbed"></i> Semua Pesanan Pelanggan</h3>
+                    
+                    <div style="display: flex; gap: 12px; align-items: center;">
+                        <div class="search-input-wrapper" style="width: 240px; position: relative;">
+                            <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted);"></i>
+                            <input type="text" id="search-pesanan" class="search-input" placeholder="Cari nama atau ID..." oninput="filterPesanan()" style="padding: 8px 12px 8px 34px; font-size: 13.5px; border-radius: var(--radius-md); border: 1px solid var(--border-color); width: 100%;">
+                        </div>
+                        <select id="filter-status" onchange="filterPesanan()">
+                            <option value="">Semua Status</option>
+                            <option value="PENDING">PENDING</option>
+                            <option value="PROCESSING">PROCESSING</option>
+                            <option value="SHIPPED">SHIPPED</option>
+                            <option value="DELIVERED">DELIVERED</option>
+                            <option value="CANCELLED">CANCELLED</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID Pesanan</th>
+                                <th>Pelanggan</th>
+                                <th>Total Pembayaran</th>
+                                <th>Status</th>
+                                <th>Tanggal Transaksi</th>
+                                <th style="width: 180px;">Aksi Update Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="body-pesanan"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== -->
+        <!-- SECTION PRODUK      -->
+        <!-- ==================== -->
+        <div id="section-produk" class="section" style="display:none">
+            <div class="card">
+                <div class="card-header" style="flex-wrap: wrap; gap: 16px;">
+                    <h3><i class="fa-solid fa-tags"></i> Semua Katalog Produk</h3>
+                    
+                    <div class="search-input-wrapper" style="width: 280px; position: relative;">
+                        <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted);"></i>
+                        <input type="text" id="search-produk" class="search-input" placeholder="Cari produk atau kategori..." oninput="filterProdukAdmin()" style="padding: 8px 12px 8px 34px; font-size: 13.5px; border-radius: var(--radius-md); border: 1px solid var(--border-color); width: 100%;">
+                    </div>
+                </div>
+                <div class="card-body">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width: 80px;">ID</th>
+                                <th>Nama Produk</th>
+                                <th>Kategori</th>
+                                <th>Harga</th>
+                                <th style="text-align: center; width: 100px;">Stok</th>
+                                <th>Status Stok</th>
+                            </tr>
+                        </thead>
+                        <tbody id="body-produk"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== -->
+        <!-- SECTION PELANGGAN   -->
+        <!-- ==================== -->
+        <div id="section-pelanggan" class="section" style="display:none">
+            <div class="card">
+                <div class="card-header" style="flex-wrap: wrap; gap: 16px;">
+                    <h3><i class="fa-solid fa-users-gear"></i> Pelanggan Terdaftar</h3>
+                    
+                    <div class="search-input-wrapper" style="width: 280px; position: relative;">
+                        <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted);"></i>
+                        <input type="text" id="search-pelanggan" class="search-input" placeholder="Cari nama, email, kota..." oninput="filterPelangganAdmin()" style="padding: 8px 12px 8px 34px; font-size: 13.5px; border-radius: var(--radius-md); border: 1px solid var(--border-color); width: 100%;">
+                    </div>
+                </div>
+                <div class="card-body">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width: 80px;">ID</th>
+                                <th>Nama Lengkap</th>
+                                <th>Email</th>
+                                <th>No. Handphone</th>
+                                <th>Kota Asal</th>
+                                <th>Tanggal Pendaftaran</th>
+                            </tr>
+                        </thead>
+                        <tbody id="body-pelanggan"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- JS SCRIPTS -->
+    <script>
+    let allPesanan = [];
+    let allProduk  = [];
+    let allPelanggan = [];
+    let chartPendapatanInstance = null;
+    let chartStatusInstance = null;
+
+    // Toast Notification System
+    function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = `toast toast-${type} slide-in-right`;
+        
+        let icon = '<i class="fa-solid fa-check-circle"></i>';
+        if (type === 'error') {
+            icon = '<i class="fa-solid fa-circle-exclamation"></i>';
+        } else if (type === 'info') {
+            icon = '<i class="fa-solid fa-circle-info"></i>';
+        }
+        
+        toast.innerHTML = `
+            <div class="toast-icon">${icon}</div>
+            <div class="toast-message">${message}</div>
+            <button class="toast-close" onclick="this.parentElement.remove()">&times;</button>
+        `;
+        
+        container.appendChild(toast);
+        
+        setTimeout(() => {
+            toast.classList.add('fade-out');
+            setTimeout(() => toast.remove(), 400);
+        }, 4000);
+    }
+
+    // Chart.js renderer
+    function updateCharts(pesananData) {
+        const revenueByDate = {};
+        const statusCounts = { PENDING: 0, PROCESSING: 0, SHIPPED: 0, DELIVERED: 0, CANCELLED: 0 };
+
+        pesananData.forEach(p => {
+            const tgl = p.tanggal.substring(0, 10);
+            
+            if (statusCounts[p.status] !== undefined) {
+                statusCounts[p.status]++;
+            }
+
+            if (p.status === 'DELIVERED') {
+                revenueByDate[tgl] = (revenueByDate[tgl] || 0) + p.total;
+            }
+        });
+
+        const sortedDates = Object.keys(revenueByDate).sort();
+        const revenueValues = sortedDates.map(date => revenueByDate[date]);
+
+        // Destroy charts if they exist
+        if (chartPendapatanInstance) chartPendapatanInstance.destroy();
+        if (chartStatusInstance) chartStatusInstance.destroy();
+
+        // line chart
+        const ctxLine = document.getElementById('chart-pendapatan').getContext('2d');
+        chartPendapatanInstance = new Chart(ctxLine, {
+            type: 'line',
+            data: {
+                labels: sortedDates.length > 0 ? sortedDates : ['Belum Ada Data'],
+                datasets: [{
+                    label: 'Pendapatan Sukses (Rp)',
+                    data: revenueValues.length > 0 ? revenueValues : [0],
+                    borderColor: '#4f46e5',
+                    backgroundColor: 'rgba(79, 70, 229, 0.08)',
+                    fill: true,
+                    tension: 0.3,
+                    borderWidth: 3,
+                    pointBackgroundColor: '#4f46e5',
+                    pointRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        grid: { color: 'rgba(0,0,0,0.05)' },
+                        ticks: {
+                            callback: function(value) {
+                                return 'Rp ' + value.toLocaleString('id-ID');
+                            }
+                        }
+                    },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+
+        // doughnut chart
+        const ctxPie = document.getElementById('chart-status-pesanan').getContext('2d');
+        chartStatusInstance = new Chart(ctxPie, {
+            type: 'doughnut',
+            data: {
+                labels: Object.keys(statusCounts),
+                datasets: [{
+                    data: Object.values(statusCounts),
+                    backgroundColor: [
+                        '#f59e0b', // PENDING
+                        '#4f46e5', // PROCESSING
+                        '#06b6d4', // SHIPPED
+                        '#10b981', // DELIVERED
+                        '#f43f5e'  // CANCELLED
+                    ],
+                    borderWidth: 2,
+                    borderColor: '#ffffff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            boxWidth: 10,
+                            font: { size: 11, family: 'Inter' }
+                        }
+                    }
+                },
+                cutout: '70%'
+            }
+        });
+    }
+
+    // Load Dashboard Statistics & charts
+    function loadDashboard() {
+        // Load pesanan
+        fetch('/api/admin/pesanan')
+            .then(r => r.json())
+            .then(data => {
+                allPesanan = data;
+                document.getElementById('stat-pesanan').textContent = data.length;
+
+                // Hitung pendapatan (hanya DELIVERED)
+                const pendapatan = data
+                    .filter(p => p.status === 'DELIVERED')
+                    .reduce((sum, p) => sum + p.total, 0);
+                document.getElementById('stat-pendapatan').textContent = 'Rp ' + pendapatan.toLocaleString('id-ID');
+
+                // Render Chart.js
+                updateCharts(data);
+
+                // Tampilkan 5 pesanan terbaru
+                const tbody = document.getElementById('body-pesanan-dashboard');
+                tbody.innerHTML = '';
+                data.slice(0, 5).forEach(p => {
+                    tbody.innerHTML += `
+                        <tr>
+                            <td><strong>#${p.id}</strong></td>
+                            <td>${p.pelanggan}</td>
+                            <td class="text-red">Rp ${p.total.toLocaleString('id-ID')}</td>
+                            <td><span class="badge-status ${p.status.toLowerCase()}">${p.status}</span></td>
+                            <td>${p.tanggal.substring(0,10)}</td>
+                        </tr>
+                    `;
+                });
+            });
+
+        // Load produk
+        fetch('/api/admin/produk')
+            .then(r => r.json())
+            .then(data => {
+                allProduk = data;
+                document.getElementById('stat-produk').textContent = data.length;
+
+                // Stok rendah (< 30)
+                const tbody = document.getElementById('body-stok-rendah');
+                tbody.innerHTML = '';
+                const lowStock = data.filter(p => p.stok < 30);
+                
+                if (lowStock.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: var(--text-muted); padding: 20px;">Semua stok produk aman 👍</td></tr>`;
+                } else {
+                    lowStock.forEach(p => {
+                        tbody.innerHTML += `
+                            <tr>
+                                <td style="font-weight: 600;">${p.nama}</td>
+                                <td><span class="category-tag" style="position:static; padding:2px 8px;">${p.kategori}</span></td>
+                                <td style="text-align: center;" class="${p.stok < 10 ? 'text-red' : 'text-orange'}">
+                                    <strong>${p.stok}</strong>
+                                </td>
+                                <td>Rp ${p.harga.toLocaleString('id-ID')}</td>
+                            </tr>
+                        `;
+                    });
+                }
+            });
+
+        // Load pelanggan
+        fetch('/api/admin/pelanggan')
+            .then(r => r.json())
+            .then(data => {
+                allPelanggan = data;
+                document.getElementById('stat-pelanggan').textContent = data.length;
+            });
+    }
+
+    // Filter Pesanan (Tab 2)
+    function filterPesanan() {
+        const query = document.getElementById('search-pesanan').value.toLowerCase().trim();
+        const filter = document.getElementById('filter-status').value;
+        
+        let filtered = allPesanan;
+        if (filter) {
+            filtered = filtered.filter(p => p.status === filter);
+        }
+        if (query) {
+            filtered = filtered.filter(p => 
+                p.pelanggan.toLowerCase().includes(query) || 
+                p.id.toString().includes(query)
+            );
+        }
+
+        const tbody = document.getElementById('body-pesanan');
+        tbody.innerHTML = '';
+        if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color: var(--text-muted); padding:24px;">Tidak ada data pesanan yang cocok.</td></tr>`;
+            return;
+        }
+
+        filtered.forEach(p => {
+            tbody.innerHTML += `
+                <tr>
+                    <td><strong>#${p.id}</strong></td>
+                    <td>${p.pelanggan}</td>
+                    <td class="text-red"><strong>Rp ${p.total.toLocaleString('id-ID')}</strong></td>
+                    <td><span class="badge-status ${p.status.toLowerCase()}">${p.status}</span></td>
+                    <td>${p.tanggal.substring(0,10)}</td>
+                    <td>
+                        <select onchange="updateStatus(${p.id}, this.value)" class="select-status">
+                            <option value="PENDING" ${p.status==='PENDING'?'selected':''}>PENDING</option>
+                            <option value="PROCESSING" ${p.status==='PROCESSING'?'selected':''}>PROCESSING</option>
+                            <option value="SHIPPED" ${p.status==='SHIPPED'?'selected':''}>SHIPPED</option>
+                            <option value="DELIVERED" ${p.status==='DELIVERED'?'selected':''}>DELIVERED</option>
+                            <option value="CANCELLED" ${p.status==='CANCELLED'?'selected':''}>CANCELLED</option>
+                        </select>
+                    </td>
+                </tr>
+            `;
+        });
+    }
+
+    // Filter & Search Produk (Tab 3)
+    function filterProdukAdmin() {
+        const query = document.getElementById('search-produk').value.toLowerCase().trim();
+        let filtered = allProduk;
+
+        if (query) {
+            filtered = filtered.filter(p => 
+                p.nama.toLowerCase().includes(query) || 
+                p.kategori.toLowerCase().includes(query) ||
+                p.id.toString().includes(query)
+            );
+        }
+
+        const tbody = document.getElementById('body-produk');
+        tbody.innerHTML = '';
+        if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color: var(--text-muted); padding:24px;">Tidak ada data produk yang cocok.</td></tr>`;
+            return;
+        }
+
+        filtered.forEach(p => {
+            const stokStatus = p.stok === 0 ? 
+                '<span class="badge-status cancelled">Habis</span>' :
+                p.stok < 30 ?
+                '<span class="badge-status pending">Menipis</span>' :
+                '<span class="badge-status delivered">Tersedia</span>';
+            
+            tbody.innerHTML += `
+                <tr>
+                    <td><strong>#${p.id}</strong></td>
+                    <td style="font-weight: 600;">${p.nama}</td>
+                    <td><span class="category-tag" style="position:static; padding:2px 8px;">${p.kategori}</span></td>
+                    <td class="text-green">Rp ${p.harga.toLocaleString('id-ID')}</td>
+                    <td style="text-align: center; font-weight: 700;">${p.stok}</td>
+                    <td>${stokStatus}</td>
+                </tr>
+            `;
+        });
+    }
+
+    // Filter & Search Pelanggan (Tab 4)
+    function filterPelangganAdmin() {
+        const query = document.getElementById('search-pelanggan').value.toLowerCase().trim();
+        let filtered = allPelanggan;
+
+        if (query) {
+            filtered = filtered.filter(p => 
+                p.nama.toLowerCase().includes(query) || 
+                p.email.toLowerCase().includes(query) ||
+                (p.city && p.city.toLowerCase().includes(query)) ||
+                p.id.toString().includes(query)
+            );
+        }
+
+        const tbody = document.getElementById('body-pelanggan');
+        tbody.innerHTML = '';
+        if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color: var(--text-muted); padding:24px;">Tidak ada data pelanggan yang cocok.</td></tr>`;
+            return;
+        }
+
+        filtered.forEach(p => {
+            tbody.innerHTML += `
+                <tr>
+                    <td><strong>#${p.id}</strong></td>
+                    <td style="font-weight: 600;">${p.nama}</td>
+                    <td>${p.email}</td>
+                    <td>${p.phone || '-'}</td>
+                    <td>${p.city || '-'}</td>
+                    <td>${p.tgl_daftar.substring(0,10)}</td>
+                </tr>
+            `;
+        });
+    }
+
+    // Update status pesanan di database
+    function updateStatus(orderId, status) {
+        fetch('/api/admin/update-status', {
+            method : 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body   : JSON.stringify({
+                order_id: orderId,
+                status  : status
+            })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.message) {
+                showToast(`Pesanan #${orderId} berhasil diubah ke status: ${status}`, 'success');
+                // Reload dashboard data & refresh charts
+                loadDashboard();
+            } else {
+                showToast(data.error || 'Gagal mengubah status', 'error');
+            }
+        })
+        .catch(err => {
+            console.error("Gagal update status:", err);
+            showToast('Gagal terhubung ke server backend.', 'error');
+        });
+    }
+
+    // Switch section display
+    function showSection(section) {
+        document.querySelectorAll('.section').forEach(s => s.style.display = 'none');
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+        document.getElementById('section-' + section).style.display = 'block';
+        document.getElementById('nav-' + section).classList.add('active');
+
+        const titles = {
+            dashboard : 'Dashboard',
+            pesanan   : 'Manajemen Pesanan',
+            produk    : 'Manajemen Produk',
+            pelanggan : 'Manajemen Pelanggan'
+        };
+        const titleIcons = {
+            dashboard : '<i class="fa-solid fa-chart-line"></i> Dashboard',
+            pesanan   : '<i class="fa-solid fa-cart-flatbed"></i> Manajemen Pesanan',
+            produk    : '<i class="fa-solid fa-tags"></i> Manajemen Produk',
+            pelanggan : '<i class="fa-solid fa-users-gear"></i> Manajemen Pelanggan'
+        };
+        
+        document.getElementById('page-title').innerHTML = titleIcons[section];
+
+        if (section === 'dashboard') loadDashboard();
+        if (section === 'pesanan')   filterPesanan();
+        if (section === 'produk')    filterProdukAdmin();
+        if (section === 'pelanggan') filterPelangganAdmin();
+    }
+
+    // INIT
+    const now = new Date();
+    document.getElementById('tanggal').innerHTML += 
+        now.toLocaleDateString('id-ID', {
+            weekday: 'long',
+            year   : 'numeric',
+            month  : 'long',
+            day    : 'numeric'
+        });
+
+    loadDashboard();
+    </script>
+
+</body>
+</html>

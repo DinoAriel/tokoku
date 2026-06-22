@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}TokoKu - Belanja Online Modern{% endblock %}</title>
+    <!-- Fonts Google: Inter & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Style CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="/" class="logo">
+                <span class="logo-icon">🛒</span> TokoKu
+            </a>
+            <div class="nav-menu">
+                <a href="/" class="nav-link" id="link-beranda">Beranda</a>
+                <a href="/produk" class="nav-link" id="link-produk">Produk</a>
+                <a href="/keranjang" class="nav-link nav-cart" id="link-keranjang">
+                    <i class="fa-solid fa-cart-shopping"></i> Keranjang
+                    <span class="badge badge-pop" id="badge-keranjang">0</span>
+                </a>
+                <a href="/pesanan-saya" class="nav-link" id="link-pesanan-saya" style="display:none">Pesanan Saya</a>
+            </div>
+            <div class="nav-auth-container">
+                <div id="nav-auth" class="nav-auth-group">
+                    <button onclick="bukaModal('modal-login')" class="btn-login-nav">Login</button>
+                    <button onclick="bukaModal('modal-daftar')" class="btn-register-nav">Daftar</button>
+                </div>
+                <div id="nav-user" class="nav-user-group" style="display:none">
+                    <span id="nama-user" class="user-greeting"></span>
+                    <button onclick="logout()" class="btn-logout-nav">
+                        <i class="fa-solid fa-sign-out-alt"></i> Logout
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- CONTENT WRAPPER -->
+    <main class="main-layout fade-in">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <div class="footer-container">
+            <div class="footer-brand">
+                <h3>🛒 TokoKu</h3>
+                <p>Platform e-commerce modern, cepat, dan terpercaya untuk memenuhi segala kebutuhan belanja harian Anda.</p>
+                <div class="footer-socials">
+                    <a href="#"><i class="fa-brands fa-facebook"></i></a>
+                    <a href="#"><i class="fa-brands fa-instagram"></i></a>
+                    <a href="#"><i class="fa-brands fa-twitter"></i></a>
+                    <a href="#"><i class="fa-brands fa-youtube"></i></a>
+                </div>
+            </div>
+            <div class="footer-links">
+                <h4>Navigasi Cepat</h4>
+                <ul>
+                    <li><a href="/">Beranda</a></li>
+                    <li><a href="/produk">Produk</a></li>
+                    <li><a href="/keranjang">Keranjang</a></li>
+                    <li><a href="/pesanan-saya">Riwayat Pesanan</a></li>
+                </ul>
+            </div>
+            <div class="footer-contact">
+                <h4>Hubungi Kami</h4>
+                <p><i class="fa-solid fa-map-marker-alt"></i> Jl. Raya Teknologi No. 12, Jakarta</p>
+                <p><i class="fa-solid fa-envelope"></i> support@tokoku.com</p>
+                <p><i class="fa-solid fa-phone"></i> +62 812-3456-7890</p>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2026 TokoKu. All Rights Reserved. Hubungkan database SQL Dev & Python.</p>
+        </div>
+    </footer>
+
+    <!-- TOAST NOTIFICATION CONTAINER -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- MODAL LOGIN -->
+    <div class="modal" id="modal-login">
+        <div class="modal-content scale-up">
+            <div class="modal-header">
+                <h2>Selamat Datang Kembali</h2>
+                <button class="close-btn" onclick="tutupModal('modal-login')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p class="modal-subtitle">Silakan login untuk mengakses keranjang dan riwayat pesanan Anda.</p>
+                <div class="input-group">
+                    <i class="fa-solid fa-envelope input-icon"></i>
+                    <input type="email" id="login-email" placeholder="Email Anda" class="input-field">
+                </div>
+                <div class="input-group">
+                    <i class="fa-solid fa-lock input-icon"></i>
+                    <input type="password" id="login-password" placeholder="Password" class="input-field">
+                </div>
+                <div id="login-error" class="error-msg"></div>
+                <button onclick="login()" class="btn-submit">
+                    <span id="btn-login-text">Masuk Sekarang</span> <i class="fa-solid fa-arrow-right"></i>
+                </button>
+                <p class="switch-modal">
+                    Belum punya akun? 
+                    <a href="#" onclick="switchModal('modal-login','modal-daftar')">
+                        Daftar Gratis
+                    </a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DAFTAR -->
+    <div class="modal" id="modal-daftar">
+        <div class="modal-content scale-up">
+            <div class="modal-header">
+                <h2>Daftar Akun TokoKu</h2>
+                <button class="close-btn" onclick="tutupModal('modal-daftar')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p class="modal-subtitle">Lengkapi formulir di bawah ini untuk mulai berbelanja di TokoKu.</p>
+                
+                <div class="input-row">
+                    <div class="input-group">
+                        <i class="fa-solid fa-user input-icon"></i>
+                        <input type="text" id="daftar-firstname" placeholder="Nama Depan" class="input-field">
+                    </div>
+                    <div class="input-group">
+                        <i class="fa-solid fa-user input-icon"></i>
+                        <input type="text" id="daftar-lastname" placeholder="Nama Belakang" class="input-field">
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <i class="fa-solid fa-envelope input-icon"></i>
+                    <input type="email" id="daftar-email" placeholder="Email Aktif" class="input-field">
+                </div>
+
+                <div class="input-group">
+                    <i class="fa-solid fa-phone input-icon"></i>
+                    <input type="text" id="daftar-phone" placeholder="Nomor Handphone" class="input-field">
+                </div>
+
+                <div class="input-group">
+                    <i class="fa-solid fa-location-dot input-icon"></i>
+                    <input type="text" id="daftar-address" placeholder="Alamat Pengiriman" class="input-field">
+                </div>
+
+                <div class="input-row">
+                    <div class="input-group">
+                        <i class="fa-solid fa-city input-icon"></i>
+                        <input type="text" id="daftar-city" placeholder="Kota" class="input-field">
+                    </div>
+                    <div class="input-group">
+                        <i class="fa-solid fa-map-pin input-icon"></i>
+                        <input type="text" id="daftar-postal" placeholder="Kode Pos" class="input-field">
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <i class="fa-solid fa-lock input-icon"></i>
+                    <input type="password" id="daftar-password" placeholder="Password Akun" class="input-field">
+                </div>
+
+                <div id="daftar-error" class="error-msg"></div>
+                <div id="daftar-success" class="success-msg"></div>
+                
+                <button onclick="daftar()" class="btn-submit">
+                    Buat Akun <i class="fa-solid fa-user-plus"></i>
+                </button>
+                
+                <p class="switch-modal">
+                    Sudah punya akun? 
+                    <a href="#" onclick="switchModal('modal-daftar','modal-login')">
+                        Login di Sini
+                    </a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- OVERLAY -->
+    <div class="overlay" id="overlay" onclick="tutupSemuaModal()"></div>
+
+    <!-- GLOBAL SCRIPTS -->
+    <script>
+        // ==========================================
+        // TOAST NOTIFICATIONS (Premium replacement for alert)
+        // ==========================================
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type} slide-in-right`;
+            
+            let icon = '<i class="fa-solid fa-check-circle"></i>';
+            if (type === 'error') {
+                icon = '<i class="fa-solid fa-circle-exclamation"></i>';
+            } else if (type === 'info') {
+                icon = '<i class="fa-solid fa-circle-info"></i>';
+            } else if (type === 'warning') {
+                icon = '<i class="fa-solid fa-triangle-exclamation"></i>';
+            }
+            
+            toast.innerHTML = `
+                <div class="toast-icon">${icon}</div>
+                <div class="toast-message">${message}</div>
+                <button class="toast-close" onclick="this.parentElement.remove()">&times;</button>
+            `;
+            
+            container.appendChild(toast);
+            
+            // Auto remove after 4.5 seconds
+            setTimeout(() => {
+                toast.classList.add('fade-out');
+                setTimeout(() => {
+                    if (toast.parentNode) {
+                        toast.remove();
+                    }
+                }, 400);
+            }, 4500);
+        }
+
+        // ==========================================
+        // HIGH LIGHT ACTIVE PAGE LINK
+        // ==========================================
+        function highlightActiveLink() {
+            const path = window.location.pathname;
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.remove('active');
+            });
+            
+            if (path === '/') {
+                document.getElementById('link-beranda').classList.add('active');
+            } else if (path.startsWith('/produk')) {
+                document.getElementById('link-produk').classList.add('active');
+            } else if (path.startsWith('/keranjang')) {
+                document.getElementById('link-keranjang').classList.add('active');
+            } else if (path.startsWith('/pesanan-saya')) {
+                const el = document.getElementById('link-pesanan-saya');
+                if (el) {
+                    el.style.display = 'block';
+                    el.classList.add('active');
+                }
+            }
+        }
+
+        // ==========================================
+        // CEK STATUS LOGIN
+        // ==========================================
+        function cekLoginGlobal() {
+            return fetch('/api/cek-login')
+                .then(res => res.json())
+                .then(data => {
+                    const navAuth = document.getElementById('nav-auth');
+                    const navUser = document.getElementById('nav-user');
+                    const namaUser = document.getElementById('nama-user');
+                    const linkPesanan = document.getElementById('link-pesanan-saya');
+
+                    if (data.login) {
+                        if (navAuth) navAuth.style.display = 'none';
+                        if (navUser) navUser.style.display = 'flex';
+                        if (namaUser) namaUser.textContent = '👤 ' + data.nama;
+                        if (linkPesanan) linkPesanan.style.display = 'block';
+                        return true;
+                    } else {
+                        if (navAuth) navAuth.style.display = 'flex';
+                        if (navUser) navUser.style.display = 'none';
+                        if (linkPesanan) linkPesanan.style.display = 'none';
+                        return false;
+                    }
+                })
+                .catch(err => {
+                    console.error("Gagal cek login:", err);
+                    return false;
+                });
+        }
+
+        // ==========================================
+        // UPDATE BADGE KERANJANG
+        // ==========================================
+        function updateBadgeKeranjang() {
+            fetch('/api/keranjang')
+                .then(res => res.json())
+                .then(data => {
+                    const badge = document.getElementById('badge-keranjang');
+                    if (badge) {
+                        if (!data.error && data.keranjang) {
+                            const total = data.keranjang.reduce((sum, item) => sum + item.quantity, 0);
+                            badge.textContent = total;
+                            // Tambah animasi pop
+                            badge.classList.remove('badge-pop');
+                            void badge.offsetWidth; // Trigger reflow
+                            badge.classList.add('badge-pop');
+                        } else {
+                            badge.textContent = 0;
+                        }
+                    }
+                })
+                .catch(() => {
+                    const badge = document.getElementById('badge-keranjang');
+                    if (badge) badge.textContent = 0;
+                });
+        }
+
+        // ==========================================
+        // LOGIN PROCESS
+        // ==========================================
+        function login() {
+            const emailField = document.getElementById('login-email');
+            const passwordField = document.getElementById('login-password');
+            const errorField = document.getElementById('login-error');
+            const btnText = document.getElementById('btn-login-text');
+
+            if (!emailField.value || !passwordField.value) {
+                errorField.textContent = 'Email dan Password harus diisi!';
+                return;
+            }
+
+            errorField.textContent = '';
+            btnText.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memproses...';
+
+            fetch('/api/login', {
+                method : 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body   : JSON.stringify({
+                    email: emailField.value, 
+                    password: passwordField.value
+                })
+            })
+            .then(res => {
+                if (!res.ok) {
+                    return res.json().then(data => { throw new Error(data.error || 'Login gagal') });
+                }
+                return res.json();
+            })
+            .then(data => {
+                tutupModal('modal-login');
+                cekLoginGlobal().then(() => {
+                    showToast('Selamat datang kembali, ' + data.nama + '!', 'success');
+                    updateBadgeKeranjang();
+                    // Reload Halaman jika berada di route tertentu
+                    const path = window.location.pathname;
+                    if (path === '/keranjang' || path === '/pesanan-saya' || path === '/checkout') {
+                        setTimeout(() => window.location.reload(), 1000);
+                    }
+                });
+                emailField.value = '';
+                passwordField.value = '';
+            })
+            .catch(err => {
+                errorField.textContent = err.message;
+            })
+            .finally(() => {
+                btnText.innerHTML = 'Masuk Sekarang <i class="fa-solid fa-arrow-right"></i>';
+            });
+        }
+
+        // ==========================================
+        // REGISTER PROCESS
+        // ==========================================
+        function daftar() {
+            const firstName = document.getElementById('daftar-firstname').value;
+            const lastName = document.getElementById('daftar-lastname').value;
+            const email = document.getElementById('daftar-email').value;
+            const phone = document.getElementById('daftar-phone').value;
+            const address = document.getElementById('daftar-address').value;
+            const city = document.getElementById('daftar-city').value;
+            const postal = document.getElementById('daftar-postal').value;
+            const password = document.getElementById('daftar-password').value;
+            const errorField = document.getElementById('daftar-error');
+            const successField = document.getElementById('daftar-success');
+
+            if (!firstName || !lastName || !email || !phone || !address || !city || !postal || !password) {
+                errorField.textContent = 'Semua kolom formulir pendaftaran wajib diisi!';
+                return;
+            }
+
+            errorField.textContent = '';
+
+            const payload = {
+                first_name  : firstName,
+                last_name   : lastName,
+                email       : email,
+                phone       : phone,
+                address     : address,
+                city        : city,
+                postal_code : postal,
+                password    : password
+            };
+
+            fetch('/api/daftar', {
+                method : 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body   : JSON.stringify(payload)
+            })
+            .then(res => {
+                if (!res.ok) {
+                    return res.json().then(data => { throw new Error(data.error || 'Pendaftaran gagal') });
+                }
+                return res.json();
+            })
+            .then(data => {
+                successField.textContent = data.message;
+                showToast(data.message, 'success');
+                setTimeout(() => {
+                    successField.textContent = '';
+                    switchModal('modal-daftar', 'modal-login');
+                    // Isi email login
+                    document.getElementById('login-email').value = email;
+                }, 1500);
+            })
+            .catch(err => {
+                errorField.textContent = err.message;
+            });
+        }
+
+        // ==========================================
+        // LOGOUT PROCESS
+        // ==========================================
+        function logout() {
+            fetch('/api/logout')
+                .then(() => {
+                    cekLoginGlobal().then(() => {
+                        showToast('Anda berhasil logout!', 'info');
+                        updateBadgeKeranjang();
+                        // Redirect ke beranda
+                        setTimeout(() => {
+                            window.location.href = '/';
+                        }, 1000);
+                    });
+                });
+        }
+
+        // ==========================================
+        // HELPER MODAL TRANSITIONS
+        // ==========================================
+        function bukaModal(id) {
+            const modal = document.getElementById(id);
+            const overlay = document.getElementById('overlay');
+            
+            modal.style.display = 'flex';
+            overlay.style.display = 'block';
+            
+            // Trigger animation
+            setTimeout(() => {
+                modal.classList.add('open');
+                overlay.classList.add('open');
+            }, 10);
+            
+            document.body.style.overflow = 'hidden'; // Disable scroll behind modal
+        }
+
+        function tutupModal(id) {
+            const modal = document.getElementById(id);
+            const overlay = document.getElementById('overlay');
+            
+            modal.classList.remove('open');
+            overlay.classList.remove('open');
+            
+            setTimeout(() => {
+                modal.style.display = 'none';
+                if (!document.querySelector('.modal.open')) {
+                    overlay.style.display = 'none';
+                }
+            }, 300); // Wait for transition animation to end (300ms)
+            
+            document.body.style.overflow = 'auto'; // Enable scroll
+        }
+
+        function tutupSemuaModal() {
+            document.querySelectorAll('.modal').forEach(m => {
+                if (m.style.display === 'flex') {
+                    tutupModal(m.id);
+                }
+            });
+        }
+
+        function switchModal(tutupId, bukaId) {
+            tutupModal(tutupId);
+            setTimeout(() => {
+                bukaModal(bukaId);
+            }, 350); // Mulus setelah modal pertama tertutup
+        }
+
+        // ==========================================
+        // INIT ON LOAD
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            highlightActiveLink();
+            cekLoginGlobal();
+            updateBadgeKeranjang();
+        });
+    </script>
+    
+    {% block scripts %}{% endblock %}
+</body>
+</html>
